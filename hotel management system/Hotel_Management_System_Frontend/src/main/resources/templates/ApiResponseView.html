@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>API response</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1a1a25;
+            --border: #1e1e2e;
+            --accent: #e8ff47;
+            --accent2: #47ffe8;
+            --text: #f0f0f0;
+            --muted: #555566;
+            --success: #47ff8a;
+            --info: #4da3ff;
+            --error: #ff4747;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 15px;
+            line-height: 1.55;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+        .container { max-width: 960px; margin: 0 auto; position: relative; }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 28px;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--accent); }
+        .header { margin-bottom: 20px; }
+        .header .tag {
+            font-size: 12px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 8px;
+            display: block;
+        }
+        .header h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(22px, 4vw, 36px);
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+        .pager-bar {
+            display: none;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px 16px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .pager-bar.visible { display: flex; }
+        .pager-bar label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent2); display: block; margin-bottom: 4px; }
+        .pager-bar input {
+            width: 88px;
+            padding: 8px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+        }
+        .pager-bar .btn-pager {
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 16px;
+            cursor: pointer;
+            border: none;
+            letter-spacing: 0.5px;
+        }
+        .btn-pager-primary { background: var(--accent); color: #0a0a0f; }
+        .btn-pager-secondary { background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); }
+        .btn-pager:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+        .pager-display { font-size: 12px; color: var(--accent2); font-weight: 700; align-self: center; }
+        .pager-hint { font-size: 11px; color: var(--muted); width: 100%; margin-top: 4px; }
+        .form-panel {
+            display: none;
+            margin-bottom: 16px;
+            padding: 16px 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .form-panel.visible {
+            display: block;
+            animation: fadeUpSoft 0.3s ease both;
+        }
+        .form-title {
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: var(--accent2);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .form-field label {
+            display: block;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .form-field input, .form-field select {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            outline: none;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .form-result-msg {
+            display: none;
+            margin-top: 12px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .form-result-msg.visible { display: block; }
+        .form-result-msg.ok {
+            border-color: rgba(71,255,138,0.45);
+            color: var(--success);
+        }
+        .form-result-msg.err {
+            border-color: rgba(255,71,71,0.45);
+            color: #ff9a9a;
+        }
+        .btn-form-submit {
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 9px 16px;
+            border: none;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            background: var(--accent);
+            color: #0a0a0f;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+        }
+        .btn-form-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(232, 255, 71, 0.2); }
+        .btn-form-clear {
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 9px 16px;
+            border: 1px solid var(--accent);
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            background: transparent;
+            color: var(--accent);
+            transition: transform 0.15s, background 0.2s, color 0.2s;
+        }
+        .btn-form-clear:hover { transform: translateY(-1px); background: var(--accent); color: #0a0a0f; }
+        .response-panel {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            animation: fadeUpSoft 0.32s ease both;
+        }
+        .response-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .response-status { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+        .status-ok  { color: var(--success); }
+        .status-found { color: var(--info); }
+        .status-err { color: var(--error); }
+        .response-time { font-size: 11px; color: var(--muted); }
+        .response-table-wrap {
+            overflow-x: auto;
+            max-height: min(70vh, 640px);
+            overflow-y: auto;
+        }
+        .response-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .response-table th {
+            background: rgba(232,255,71,0.08);
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+        }
+        .response-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(30,30,46,0.7);
+            color: #c8ffd4;
+            word-break: break-word;
+            max-width: 320px;
+        }
+        .response-body {
+            padding: 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: min(70vh, 640px);
+            overflow-y: auto;
+            color: #c8ffd4;
+        }
+        .empty-msg { padding: 24px; color: var(--muted); font-size: 13px; }
+        @keyframes fadeUpSoft {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--surface2); }
+        ::-webkit-scrollbar-thumb { background: var(--border); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a class="back-link" id="backLink" href="/">← Back to member console</a>
+    <header class="header">
+        <span class="tag">Response viewer</span>
+        <h1>API response</h1>
+    </header>
+
+    <div class="form-panel" id="formPanel">
+        <div class="form-title" id="formTitle">POST Form</div>
+        <div class="form-grid" id="formGrid"></div>
+        <div class="form-actions">
+            <button type="button" class="btn-form-submit" id="formSubmit">Submit</button>
+            <button type="button" class="btn-form-clear" id="formClear">Clear</button>
+        </div>
+        <div class="form-result-msg" id="formResultMsg"></div>
+    </div>
+
+    <div class="pager-bar" id="pagerBar">
+        <div>
+            <label>Page (0-based)</label>
+            <input type="number" id="pagerPage" min="0" value="0"/>
+        </div>
+        <div>
+            <label>Size</label>
+            <input type="number" id="pagerSize" min="1" max="100" value="10"/>
+        </div>
+        <div style="align-self:flex-end;">
+            <button type="button" class="btn-pager btn-pager-primary" id="pagerApply">Apply</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:flex-end;">
+            <button type="button" class="btn-pager btn-pager-secondary" id="pagerPrev">← Prev</button>
+            <button type="button" class="btn-pager btn-pager-secondary" id="pagerNext">Next →</button>
+        </div>
+        <span class="pager-display" id="pagerDisplay">Page —</span>
+        <p class="pager-hint" id="pagerHint">Loads the same API with updated page/size (GET). Use Apply after editing page or size.</p>
+    </div>
+
+    <div class="response-panel" id="mainPanel">
+        <div class="response-top">
+            <span class="response-status" id="statusEl">—</span>
+            <span class="response-time" id="timeEl"></span>
+        </div>
+        <div class="response-table-wrap" id="tableWrap">
+            <table class="response-table" id="dataTable"><thead></thead><tbody></tbody></table>
+        </div>
+    </div>
+</div>
+<script src="/js/app-config.js"></script>
+<script>
+(function () {
+    var API_BASE_URL = ((window.HMS_CONFIG && window.HMS_CONFIG.API_BASE_URL) || 'http://192.168.0.101:8082').replace(/\/+$/, '');
+    var LEGACY_API_BASE_URL = 'http://localhost:8082';
+    var STORAGE_KEY = 'hotelApiLastResponse';
+    var FORM_STORAGE_KEY = 'hotelApiPendingForm';
+    var currentPayload = null;
+    var currentFormConfig = null;
+
+    function resolveApiUrl(url) {
+        if (typeof url !== 'string') return url;
+        if (url.indexOf(LEGACY_API_BASE_URL) === 0) {
+            return API_BASE_URL + url.slice(LEGACY_API_BASE_URL.length);
+        }
+        if (url.indexOf('/api/') === 0) {
+            return API_BASE_URL + url;
+        }
+        return url;
+    }
+
+    function pickNum(obj, a, b) {
+        var v = obj[a];
+        if (v == null || v === '') v = obj[b];
+        if (v == null || v === '') return null;
+        var n = Number(v);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    function pickReviewContent(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        var keys = ['content', 'Content', 'CONTENT'];
+        for (var i = 0; i < keys.length; i++) {
+            var v = obj[keys[i]];
+            if (Array.isArray(v)) return v;
+        }
+        return null;
+    }
+
+    function hasPagedReviewShape(obj) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+        // Spring Data PageImpl: content[] + nested page { number, size, totalPages, ... }
+        if (Array.isArray(obj.content) && obj.page && typeof obj.page === 'object') return true;
+        var metaKeys = ['totalPages', 'total_pages', 'totalElements', 'total_elements',
+            'currentPage', 'current_page', 'pageSize', 'page_size', 'number', 'size'];
+        for (var j = 0; j < metaKeys.length; j++) {
+            if (metaKeys[j] in obj) return true;
+        }
+        return false;
+    }
+
+    function reviewPageContentRows(parsed) {
+        if (!parsed || typeof parsed !== 'object') return null;
+        var rows = pickReviewContent(parsed);
+        if (!Array.isArray(rows)) return null;
+        if (hasPagedReviewShape(parsed)) return rows;
+        return null;
+    }
+
+    function flattenRow(obj, prefix) {
+        prefix = prefix || '';
+        var result = {};
+        Object.keys(obj).forEach(function (k) {
+            var val = obj[k];
+            var newKey = prefix ? prefix + '.' + k : k;
+            if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
+                var nested = flattenRow(val, newKey);
+                Object.keys(nested).forEach(function (nk) { result[nk] = nested[nk]; });
+            } else {
+                result[newKey] = val;
+            }
+        });
+        return result;
+    }
+
+    function renderTable(tableEl, data) {
+        var thead = tableEl.querySelector('thead');
+        var tbody = tableEl.querySelector('tbody');
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        var rawRows = Array.isArray(data) ? data : [data];
+        var rows = rawRows.map(function (r) {
+            return (r && typeof r === 'object' && !Array.isArray(r)) ? flattenRow(r) : r;
+        });
+        if (rows.length === 0) {
+            var tr0 = document.createElement('tr');
+            tr0.innerHTML = '<td style="color:var(--muted)">No records found</td>';
+            tbody.appendChild(tr0);
+            return;
+        }
+        var keys = [];
+        rows.forEach(function (r) {
+            if (typeof r === 'object' && r !== null) {
+                Object.keys(r).forEach(function (k) {
+                    if (keys.indexOf(k) === -1) keys.push(k);
+                });
+            }
+        });
+        if (keys.length === 0) {
+            var tr1 = document.createElement('tr');
+            tr1.innerHTML = '<td>' + rows.map(function (r) { return String(r); }).join(', ') + '</td>';
+            tbody.appendChild(tr1);
+            return;
+        }
+        var trh = document.createElement('tr');
+        keys.forEach(function (k) {
+            var th = document.createElement('th');
+            th.textContent = k;
+            trh.appendChild(th);
+        });
+        thead.appendChild(trh);
+        function cellText(val) {
+            if (val === null || val === undefined) return '—';
+            if (Array.isArray(val)) {
+                return val.map(function (x) {
+                    return (x !== null && typeof x === 'object') ? JSON.stringify(x) : String(x);
+                }).join(', ');
+            }
+            if (typeof val === 'object') return JSON.stringify(val);
+            return String(val);
+        }
+        rows.forEach(function (row) {
+            var tr = document.createElement('tr');
+            keys.forEach(function (k) {
+                var td = document.createElement('td');
+                td.textContent = cellText(row[k]);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+    }
+
+    var backLink = document.getElementById('backLink');
+    var statusEl = document.getElementById('statusEl');
+    var timeEl = document.getElementById('timeEl');
+    var tableEl = document.getElementById('dataTable');
+    var mainPanel = document.getElementById('mainPanel');
+    var responseTop = mainPanel.querySelector('.response-top');
+    var tableWrap = document.getElementById('tableWrap');
+    var pagerBar = document.getElementById('pagerBar');
+    var pagerPage = document.getElementById('pagerPage');
+    var pagerSize = document.getElementById('pagerSize');
+    var pagerApply = document.getElementById('pagerApply');
+    var pagerPrev = document.getElementById('pagerPrev');
+    var pagerNext = document.getElementById('pagerNext');
+    var pagerDisplay = document.getElementById('pagerDisplay');
+    var formPanel = document.getElementById('formPanel');
+    var formTitle = document.getElementById('formTitle');
+    var formGrid = document.getElementById('formGrid');
+    var formSubmit = document.getElementById('formSubmit');
+    var formClear = document.getElementById('formClear');
+    var formResultMsg = document.getElementById('formResultMsg');
+
+    function renderBody(payload) {
+        var data = payload.rawText;
+        var parsed;
+        try { parsed = JSON.parse(data); } catch (e) { parsed = null; }
+
+        var forcedRows = Array.isArray(payload.tableData) ? payload.tableData : null;
+        if (forcedRows == null) forcedRows = reviewPageContentRows(parsed);
+
+        var oldPre = mainPanel.querySelector('.response-body');
+        if (oldPre) oldPre.remove();
+
+        tableWrap.style.display = '';
+
+        if (Array.isArray(forcedRows)) {
+            renderTable(tableEl, forcedRows);
+            return;
+        }
+        if (parsed !== null && (Array.isArray(parsed) || typeof parsed === 'object')) {
+            renderTable(tableEl, parsed);
+            return;
+        }
+        tableEl.querySelector('thead').innerHTML = '';
+        tableEl.querySelector('tbody').innerHTML = '';
+        tableWrap.style.display = 'none';
+        var pre = document.createElement('pre');
+        pre.className = 'response-body';
+        pre.textContent = data;
+        mainPanel.appendChild(pre);
+    }
+
+    function updatePagerUi(payload) {
+        var pg = payload.pager;
+        if (!pg) {
+            pagerBar.classList.remove('visible');
+            return;
+        }
+        pagerBar.classList.add('visible');
+        pagerPage.value = pg.currentPage != null ? pg.currentPage : pg.page;
+        pagerSize.value = pg.size != null ? pg.size : 10;
+        var total = pg.totalPages != null ? pg.totalPages : 1;
+        var cur = pg.currentPage != null ? pg.currentPage : 0;
+        pagerDisplay.textContent = 'Page ' + (cur + 1) + ' of ' + total;
+        pagerPrev.disabled = cur <= 0;
+        pagerNext.disabled = cur >= total - 1;
+    }
+
+    function renderPayload(payload) {
+        currentPayload = payload;
+        mainPanel.style.display = '';
+        // In POST form flow, keep status only in the form banner.
+        if (responseTop) {
+            responseTop.style.display = currentFormConfig ? 'none' : '';
+        }
+
+        if (payload.returnUrl) {
+            backLink.setAttribute('href', payload.returnUrl);
+        }
+
+        var status = payload.status;
+        var timeMs = payload.timeMs;
+        var method = '';
+        if (payload && payload.method) method = String(payload.method).toUpperCase();
+        else if (payload && payload.pager && payload.pager.method) method = String(payload.pager.method).toUpperCase();
+        timeEl.textContent = (timeMs != null ? timeMs : '—') + 'ms';
+
+        if (status >= 200 && status < 400) {
+            var successLabel = 'OK';
+            if (method === 'GET') successLabel = 'FOUND';
+            else if (method === 'POST') successLabel = 'OK';
+            else if (method === 'PUT' || method === 'PATCH') successLabel = 'ACCEPTED';
+            else if (status >= 300) successLabel = 'FOUND';
+            statusEl.textContent = status + ' ' + successLabel;
+            statusEl.className = (status >= 300) ? 'response-status status-found' : 'response-status status-ok';
+        } else {
+            var errorLabel = (status === 404) ? 'NOT FOUND' : ((status === 409) ? 'CONFLICT' : 'ERROR');
+            statusEl.textContent = status ? status + ' ' + errorLabel : 'NETWORK ERROR';
+            statusEl.className = 'response-status status-err';
+        }
+
+        renderBody(payload);
+        updatePagerUi(payload);
+    }
+
+    function escapeHtml(v) {
+        return String(v == null ? '' : v)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function buildFieldMarkup(f) {
+        var name = f.name || '';
+        var label = f.label || name;
+        var value = f.value != null ? String(f.value) : '';
+        var placeholder = f.placeholder != null ? String(f.placeholder) : '';
+        if (f.type === 'select') {
+            var options = Array.isArray(f.options) ? f.options : [];
+            var opts = options.map(function (o) {
+                var ov = o && o.value != null ? String(o.value) : '';
+                var ol = o && o.label != null ? String(o.label) : ov;
+                var selected = value === ov ? ' selected' : '';
+                return '<option value="' + escapeHtml(ov) + '"' + selected + '>' + escapeHtml(ol) + '</option>';
+            }).join('');
+            return '<div class="form-field">'
+                + '<label>' + escapeHtml(label) + '</label>'
+                + '<select data-form-field="' + escapeHtml(name) + '">' + opts + '</select>'
+                + '</div>';
+        }
+        var type = f.type || 'text';
+        var attrs = '';
+        if (placeholder) attrs += ' placeholder="' + escapeHtml(placeholder) + '"';
+        if (f.min != null && f.min !== '') attrs += ' min="' + escapeHtml(String(f.min)) + '"';
+        if (f.max != null && f.max !== '') attrs += ' max="' + escapeHtml(String(f.max)) + '"';
+        if (f.step != null && f.step !== '') attrs += ' step="' + escapeHtml(String(f.step)) + '"';
+        return '<div class="form-field">'
+            + '<label>' + escapeHtml(label) + '</label>'
+            + '<input type="' + escapeHtml(type) + '" data-form-field="' + escapeHtml(name) + '" value="' + escapeHtml(value) + '"' + attrs + ' />'
+            + '</div>';
+    }
+
+    function renderForm(config) {
+        if (!config || !Array.isArray(config.fields) || !config.fields.length) {
+            formPanel.classList.remove('visible');
+            return;
+        }
+        currentFormConfig = config;
+        formPanel.classList.add('visible');
+        var heading = config.description || ((config.method || 'POST') + ' Form');
+        formTitle.textContent = heading;
+        formGrid.innerHTML = config.fields.map(buildFieldMarkup).join('');
+        formResultMsg.className = 'form-result-msg';
+        formResultMsg.textContent = '';
+        if (config.returnUrl) backLink.setAttribute('href', config.returnUrl);
+    }
+
+    function extractServerMessage(text) {
+        if (!text) return '';
+        try {
+            var json = JSON.parse(text);
+            if (json && typeof json === 'object') {
+                if (json.message != null) return String(json.message);
+                if (json.msg != null) return String(json.msg);
+                if (json.error != null) return String(json.error);
+            }
+        } catch (e) {}
+        var trimmed = String(text).trim();
+        if (!trimmed) return '';
+        return trimmed.length > 160 ? trimmed.slice(0, 160) + '...' : trimmed;
+    }
+
+    function showFormResultMessage(cfg, statusCode, rawText) {
+        if (!formResultMsg) return;
+        var success = statusCode >= 200 && statusCode < 300;
+        var statusLabel = 'ERROR';
+        if (statusCode >= 200 && statusCode < 300) statusLabel = 'OK';
+        else if (statusCode === 404) statusLabel = 'NOT FOUND';
+        else if (statusCode === 409) statusLabel = 'CONFLICT';
+        else if (!statusCode) statusLabel = 'NETWORK ERROR';
+
+        var statusText = statusCode ? ('Status: ' + statusCode + ' ' + statusLabel + '.') : ('Status: ' + statusLabel + '.');
+        formResultMsg.textContent = statusText;
+        formResultMsg.className = 'form-result-msg visible ' + (success ? 'ok' : 'err');
+    }
+
+    function collectFormBody(config) {
+        var body = {};
+        var valid = true;
+        config.fields.forEach(function (f) {
+            var name = f.name;
+            var el = formGrid.querySelector('[data-form-field="' + name + '"]');
+            if (!el) return;
+            var raw = (el.value || '').trim();
+            if (!raw) {
+                alert('Please fill in: ' + (f.label || name));
+                valid = false;
+                return;
+            }
+            if (f.type === 'number') {
+                var n = Number(raw);
+                if (!Number.isFinite(n)) {
+                    alert((f.label || name) + ' must be a valid number');
+                    valid = false;
+                    return;
+                }
+                if (f.min != null && f.min !== '' && n < Number(f.min)) {
+                    alert((f.label || name) + ' must be at least ' + f.min);
+                    valid = false;
+                    return;
+                }
+                if (f.max != null && f.max !== '' && n > Number(f.max)) {
+                    alert((f.label || name) + ' must be at most ' + f.max);
+                    valid = false;
+                    return;
+                }
+                body[name] = n;
+                return;
+            }
+            if (f.type === 'email') {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+                    alert('Please enter a valid email for: ' + (f.label || name));
+                    valid = false;
+                    return;
+                }
+                body[name] = raw;
+                return;
+            }
+            if (f.type === 'date') {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                    alert('Please enter a valid date (YYYY-MM-DD) for: ' + (f.label || name));
+                    valid = false;
+                    return;
+                }
+                body[name] = raw;
+                return;
+            }
+            if (raw === 'true') {
+                body[name] = true;
+                return;
+            }
+            if (raw === 'false') {
+                body[name] = false;
+                return;
+            }
+            body[name] = raw;
+        });
+        return valid ? body : null;
+    }
+
+    async function submitFormRequest() {
+        if (!currentFormConfig) return;
+        var body = collectFormBody(currentFormConfig);
+        if (!body) return;
+        formSubmit.disabled = true;
+        var start = Date.now();
+        try {
+            var targetUrl = resolveApiUrl(currentFormConfig.url);
+            var res = await fetch(targetUrl, {
+                method: currentFormConfig.method || 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            var text = await res.text();
+            var payload = {
+                status: res.status,
+                timeMs: Date.now() - start,
+                rawText: text,
+                tableData: null,
+                method: (currentFormConfig.method || 'POST').toUpperCase(),
+                returnUrl: currentFormConfig.returnUrl || backLink.getAttribute('href') || '/',
+                pager: null
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+            renderPayload(payload);
+            showFormResultMessage(currentFormConfig, res.status, text);
+        } catch (e) {
+            var payloadErr = {
+                status: 0,
+                timeMs: Date.now() - start,
+                rawText: 'Network error: ' + e.message,
+                tableData: null,
+                method: (currentFormConfig.method || 'POST').toUpperCase(),
+                returnUrl: currentFormConfig.returnUrl || backLink.getAttribute('href') || '/',
+                pager: null
+            };
+            renderPayload(payloadErr);
+            showFormResultMessage(currentFormConfig, 0, payloadErr.rawText);
+        } finally {
+            formSubmit.disabled = false;
+        }
+    }
+
+    async function runPagerFetch(page, size) {
+        var base = currentPayload && currentPayload.pager;
+        if (!base) return;
+        var u;
+        try {
+            u = new URL(resolveApiUrl(base.requestUrl));
+        } catch (e) {
+            return;
+        }
+        u.searchParams.set('page', String(page));
+        u.searchParams.set('size', String(size));
+
+        pagerApply.disabled = true;
+        pagerPrev.disabled = true;
+        pagerNext.disabled = true;
+
+        var start = Date.now();
+        try {
+            var res = await fetch(u.toString(), { method: base.method || 'GET' });
+            var text = await res.text();
+            var json = null;
+            try { json = JSON.parse(text); } catch (_) {}
+
+            var rows = pickReviewContent(json);
+            var cur = json ? pickNum(json, 'currentPage', 'current_page') : null;
+            if (cur === null && json && json.number != null) {
+                var cn = Number(json.number);
+                if (Number.isFinite(cn)) cur = cn;
+            }
+            if (cur === null && json && json.page && json.page.number != null) {
+                var cn2 = Number(json.page.number);
+                if (Number.isFinite(cn2)) cur = cn2;
+            }
+            var tot = json ? pickNum(json, 'totalPages', 'total_pages') : null;
+            if (tot === null && json && json.page && json.page.totalPages != null) {
+                var tt = Number(json.page.totalPages);
+                if (Number.isFinite(tt)) tot = tt;
+            }
+            var ps = json ? pickNum(json, 'pageSize', 'page_size') : null;
+            if (ps === null && json && json.size != null) {
+                var sz = Number(json.size);
+                if (Number.isFinite(sz)) ps = sz;
+            }
+            if (ps === null && json && json.page && json.page.size != null) {
+                var sz2 = Number(json.page.size);
+                if (Number.isFinite(sz2)) ps = sz2;
+            }
+
+            var newPayload = {
+                status: res.status,
+                timeMs: Date.now() - start,
+                rawText: text,
+                tableData: Array.isArray(rows) ? rows : null,
+                returnUrl: currentPayload.returnUrl,
+                pager: null
+            };
+
+            if (cur !== null && tot !== null) {
+                newPayload.pager = {
+                    requestUrl: u.toString(),
+                    method: base.method || 'GET',
+                    page: page,
+                    size: ps != null ? ps : size,
+                    totalPages: Math.max(1, tot),
+                    currentPage: cur
+                };
+            }
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(newPayload));
+            } catch (err) {
+                alert('Could not save response (too large).');
+                return;
+            }
+            renderPayload(newPayload);
+        } catch (e) {
+            alert('Network error: ' + e.message);
+        } finally {
+            pagerApply.disabled = false;
+            if (currentPayload && currentPayload.pager) {
+                updatePagerUi(currentPayload);
+            }
+        }
+    }
+
+    pagerApply.addEventListener('click', function () {
+        var p = parseInt(pagerPage.value, 10);
+        var s = parseInt(pagerSize.value, 10);
+        if (!Number.isFinite(p) || p < 0) p = 0;
+        if (!Number.isFinite(s) || s < 1) s = 5;
+        s = Math.min(100, s);
+        runPagerFetch(p, s);
+    });
+
+    pagerPrev.addEventListener('click', function () {
+        if (!currentPayload || !currentPayload.pager) return;
+        var cur = currentPayload.pager.currentPage != null ? currentPayload.pager.currentPage : 0;
+        if (cur <= 0) return;
+        var sz = parseInt(pagerSize.value, 10) || currentPayload.pager.size || 10;
+        runPagerFetch(cur - 1, Math.min(100, Math.max(1, sz)));
+    });
+
+    pagerNext.addEventListener('click', function () {
+        if (!currentPayload || !currentPayload.pager) return;
+        var cur = currentPayload.pager.currentPage != null ? currentPayload.pager.currentPage : 0;
+        var total = currentPayload.pager.totalPages != null ? currentPayload.pager.totalPages : 1;
+        if (cur >= total - 1) return;
+        var sz = parseInt(pagerSize.value, 10) || currentPayload.pager.size || 10;
+        runPagerFetch(cur + 1, Math.min(100, Math.max(1, sz)));
+    });
+
+    formSubmit.addEventListener('click', function () {
+        submitFormRequest();
+    });
+
+    formClear.addEventListener('click', function () {
+        if (!currentFormConfig || !Array.isArray(currentFormConfig.fields)) return;
+        currentFormConfig.fields.forEach(function (f) {
+            var el = formGrid.querySelector('[data-form-field="' + f.name + '"]');
+            if (!el) return;
+            el.value = '';
+        });
+    });
+
+    var rawForm = null;
+    try {
+        rawForm = localStorage.getItem(FORM_STORAGE_KEY);
+    } catch (e) {}
+    if (rawForm) {
+        try {
+            var parsedForm = JSON.parse(rawForm);
+            renderForm(parsedForm);
+        } catch (e) {}
+    }
+
+    var raw = null;
+    try {
+        raw = localStorage.getItem(STORAGE_KEY);
+    } catch (e) {}
+
+    if (!raw) {
+        // In POST form mode, keep the response panel clean until first submit.
+        if (currentFormConfig) {
+            mainPanel.style.display = 'none';
+            pagerBar.classList.remove('visible');
+            return;
+        }
+        mainPanel.innerHTML = '<p class="empty-msg">No response data. Run a request from the member API page first.</p>';
+        pagerBar.classList.remove('visible');
+        return;
+    }
+
+    var payload;
+    try {
+        payload = JSON.parse(raw);
+    } catch (e) {
+        mainPanel.innerHTML = '<p class="empty-msg">Could not read stored response.</p>';
+        return;
+    }
+
+    renderPayload(payload);
+})();
+</script>
+</body>
+</html>
+

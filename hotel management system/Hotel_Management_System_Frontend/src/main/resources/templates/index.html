@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Hotel API Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --border: #1e1e2e;
+            --accent: #e8ff47;
+            --accent2: #47ffe8;
+            --text: #f0f0f0;
+            --muted: #555566;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 15px;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+
+        /* Grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(232, 255, 71, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(232, 255, 71, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .header .tag {
+            font-size: 12px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .header h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(36px, 6vw, 72px);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        .header .sub {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 20px;
+            letter-spacing: 1px;
+        }
+
+        .members-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        .member-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 30px 26px;
+            text-decoration: none;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.2s, transform 0.2s;
+            cursor: pointer;
+        }
+
+        .member-card::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .member-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        .member-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .member-index {
+            font-size: 12px;
+            color: var(--muted);
+            letter-spacing: 2px;
+        }
+
+        .member-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .member-photo-wrap {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            border: 2px solid var(--accent2);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            box-shadow: 0 0 0 4px rgba(71, 255, 232, 0.12);
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+        }
+
+        .member-photo-wrap:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 5px rgba(232, 255, 71, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .member-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .member-photo-wrap.has-photo .member-photo {
+            display: block;
+        }
+
+        .member-photo-placeholder {
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--accent2);
+            text-transform: uppercase;
+        }
+
+        .member-photo-wrap.has-photo .member-photo-placeholder {
+            display: none;
+        }
+
+        /* Keep Krishnendu's full head visible within circular crop */
+        #memberPhotoPreview-krishnendu {
+            object-fit: contain;
+            object-position: center top;
+            background: #0a0a0f;
+        }
+
+        #memberPhotoPreview-divyanshu {
+            object-fit: contain;
+            object-position: center top;
+            background: #0a0a0f;
+        }
+
+        .member-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .member-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .member-arrow {
+            font-size: 24px;
+            color: var(--accent);
+            margin-top: auto;
+            transition: transform 0.2s;
+        }
+
+        @media (max-width: 640px) {
+            .members-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .member-photo-wrap {
+                width: 66px;
+                height: 66px;
+            }
+
+            .member-name {
+                font-size: 18px;
+            }
+        }
+
+        .member-card:hover .member-arrow {
+            transform: translateX(6px);
+        }
+
+        .footer {
+            margin-top: 60px;
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .member-card:nth-child(1) {
+            animation: fadeUp 0.5s 0.1s ease both;
+        }
+
+        .member-card:nth-child(2) {
+            animation: fadeUp 0.5s 0.15s ease both;
+        }
+
+        .member-card:nth-child(3) {
+            animation: fadeUp 0.5s 0.2s ease both;
+        }
+
+        .member-card:nth-child(4) {
+            animation: fadeUp 0.5s 0.25s ease both;
+        }
+
+        .member-card:nth-child(5) {
+            animation: fadeUp 0.5s 0.3s ease both;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <span class="tag">Hotel API Dashboard</span>
+        <h1>HOTEL MANAGEMENT <span>SYSTEM</span></h1>
+        <p class="sub">Click a member to view their API endpoints</p>
+    </div>
+
+    <div class="members-grid">
+        <a class="member-card" th:href="@{/member/divyanshu}">
+            <div class="member-row">
+                <div class="member-photo-wrap" title="Divyanshu Choudhary">
+                    <img id="memberPhotoPreview-divyanshu" class="member-photo" alt="Divyanshu Choudhary photo"
+                        th:src="@{/images/Divyanshu.jpeg}" src="/images/Divyanshu.jpeg" />
+                    <span class="member-photo-placeholder">DC</span>
+                </div>
+                <div class="member-meta">
+                    <span class="member-index">01 —</span>
+                    <span class="member-name">Divyanshu Choudhary</span>
+                </div>
+            </div>
+            <span class="member-arrow">→</span>
+        </a>
+        <a class="member-card" th:href="@{/member/sombit}">
+            <div class="member-row">
+                <div class="member-photo-wrap" title="Sombit Biswas">
+                    <img id="memberPhotoPreview-sombit" class="member-photo" alt="Sombit Biswas photo"
+                        th:src="@{/images/Sombit.jpeg}" src="/images/Sombit.jpeg" />
+                    <span class="member-photo-placeholder">SB</span>
+                </div>
+                <div class="member-meta">
+                    <span class="member-index">02 —</span>
+                    <span class="member-name">Sombit Biswas</span>
+                </div>
+            </div>
+            <span class="member-arrow">→</span>
+        </a>
+        <a class="member-card" th:href="@{/member/sahil}">
+            <div class="member-row">
+                <div class="member-photo-wrap" title="Sahil Ghosh">
+                    <img id="memberPhotoPreview-sahil" class="member-photo" alt="Sahil Ghosh photo"
+                        th:src="@{/images/Sahil.jpeg}" src="/images/Sahil.jpeg" />
+                    <span class="member-photo-placeholder">SG</span>
+                </div>
+                <div class="member-meta">
+                    <span class="member-index">03 —</span>
+                    <span class="member-name">Sahil Ghosh</span>
+                </div>
+            </div>
+            <span class="member-arrow">→</span>
+        </a>
+        <a class="member-card" th:href="@{/member/krishnendu}">
+            <div class="member-row">
+                <div class="member-photo-wrap" title="Krishnendu Pal Chaudhuri">
+                    <img id="memberPhotoPreview-krishnendu" class="member-photo" alt="Krishnendu Pal Chaudhuri photo"
+                        th:src="@{/images/Krishnendu (2).jpeg}" src="/images/Krishnendu (2).jpeg" />
+                    <span class="member-photo-placeholder">KP</span>
+                </div>
+                <div class="member-meta">
+                    <span class="member-index">04 —</span>
+                    <span class="member-name">Krishnendu Pal Chaudhuri</span>
+                </div>
+            </div>
+            <span class="member-arrow">→</span>
+        </a>
+        <a class="member-card" th:href="@{/member/subhomoy}">
+            <div class="member-row">
+                <div class="member-photo-wrap" title="Subhomoy Ganguly">
+                    <img id="memberPhotoPreview-subhomoy" class="member-photo" alt="Subhomoy Ganguly photo"
+                        th:src="@{/images/Subhomoy.jpeg}" src="/images/Subhomoy.jpeg" />
+                    <span class="member-photo-placeholder">SG</span>
+                </div>
+                <div class="member-meta">
+                    <span class="member-index">05 —</span>
+                    <span class="member-name">Subhomoy Ganguly</span>
+                </div>
+            </div>
+            <span class="member-arrow">→</span>
+        </a>
+    </div>
+
+    <p class="footer">Hotel Management System - GROUP 9</p>
+    <script>
+        function initMemberCardPhoto(memberId) {
+            var img = document.getElementById('memberPhotoPreview-' + memberId);
+            if (!img) return;
+            var wrap = img.closest('.member-photo-wrap');
+            if (!wrap) return;
+
+            function setHasPhoto(hasPhoto) {
+                if (hasPhoto) wrap.classList.add('has-photo');
+                else wrap.classList.remove('has-photo');
+            }
+
+            img.addEventListener('load', function () {
+                setHasPhoto(img.naturalWidth > 0);
+            });
+            img.addEventListener('error', function () {
+                setHasPhoto(false);
+            });
+            if (img.complete) setHasPhoto(img.naturalWidth > 0);
+        }
+
+        ['divyanshu', 'sombit', 'sahil', 'krishnendu', 'subhomoy'].forEach(initMemberCardPhoto);
+    </script>
+</body>
+
+</html>
